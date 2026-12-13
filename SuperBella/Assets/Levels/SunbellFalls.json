@@ -90,13 +90,13 @@
     { "x": 204, "y": 6.4 }
   ],
   "hints": [
-    { "x": -3, "end": 5, "keys": "A / D   MOVE      SPACE   JUMP", "pad": "LEFT STICK   MOVE      A   JUMP" },
-    { "x": 5, "end": 13, "keys": "X   PUNCH    OR    JUMP ON BUGS", "pad": "X   PUNCH    OR    JUMP ON BUGS" },
-    { "x": 13, "end": 21, "keys": "HOLD SPACE TO GLIDE", "pad": "HOLD A TO GLIDE" },
+    { "x": -3, "end": 5, "keys": "A / D   MOVE      SPACE   JUMP", "pad": "STICK / D-PAD   MOVE      {jump}   JUMP" },
+    { "x": 5, "end": 13, "keys": "X   PUNCH    OR    JUMP ON BUGS", "pad": "{punch}   PUNCH    OR    JUMP ON BUGS" },
+    { "x": 13, "end": 21, "keys": "HOLD SPACE TO GLIDE", "pad": "HOLD {jump} TO GLIDE" },
     { "x": 23, "end": 28, "keys": "TAKE THE HIGH PATH FOR A STAR", "pad": "TAKE THE HIGH PATH FOR A STAR" },
-    { "x": 72, "end": 87, "keys": "RUN + HOLD SPACE ACROSS THE FALLS", "pad": "RUN + HOLD A ACROSS THE FALLS" },
+    { "x": 72, "end": 87, "keys": "RUN + HOLD SPACE ACROSS THE FALLS", "pad": "RUN + HOLD {jump} ACROSS THE FALLS" },
     { "x": 108, "end": 117, "keys": "SCARABS TAKE TWO HITS", "pad": "SCARABS TAKE TWO HITS" },
     { "x": 117, "end": 124, "keys": "RUN ONTO THE FLOWER", "pad": "RUN ONTO THE FLOWER" },
-    { "x": 193, "end": 209, "keys": "RUN ONTO FLOWER, THEN HOLD SPACE", "pad": "RUN ONTO FLOWER, THEN HOLD A" }
+    { "x": 193, "end": 209, "keys": "RUN ONTO FLOWER, THEN HOLD SPACE", "pad": "RUN ONTO FLOWER, THEN HOLD {jump}" }
   ]
 }

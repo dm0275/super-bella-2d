@@ -1,0 +1,4 @@
+{
+    "name": "SuperBella.Runtime",
+    "references": ["Unity.InputSystem", "Unity.Cinemachine", "UnityEngine.UI"]
+}

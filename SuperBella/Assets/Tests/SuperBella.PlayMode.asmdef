@@ -1,0 +1,5 @@
+{
+    "name": "SuperBella.PlayMode",
+    "references": ["SuperBella.Runtime", "Unity.InputSystem", "UnityEngine.UI"],
+    "optionalUnityReferences": ["TestAssemblies"]
+}

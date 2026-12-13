@@ -17,7 +17,13 @@ namespace SuperBella
         readonly Image flash, muteLine;
         readonly Image[] hearts = new Image[3], stars;
         readonly Image[] twinkles = new Image[7];
-        readonly RectTransform homeButton, restart;
+        readonly RectTransform homeButton, restart, playButton, resumeButton;
+        readonly Text menuGuide;
+        readonly Image playIcon, resumeIcon;
+        readonly Text playBadge, resumeBadge;
+        RectTransform selected;
+        PadLabels lastLabels;
+        string lastHint;
         readonly Color panel=Fade(Ink,.86f);
         float toastTime, pulse;
 
@@ -70,6 +76,10 @@ namespace SuperBella
 
         void Tap(RectTransform rt,Action click)
         {
+            var ring=rt.gameObject.AddComponent<Outline>();
+            ring.effectColor=Gold;
+            ring.effectDistance=Vector2.one*5;
+            ring.enabled=false;
             var hit=rt.GetComponent<Image>();
             hit.raycastTarget=true;
             var button=rt.gameObject.AddComponent<Button>();
@@ -78,13 +88,16 @@ namespace SuperBella
             button.onClick.AddListener(()=>click());
         }
 
-        Text ActionButton(RectTransform parent, string text,float x,float y,Action click)
+        Text ActionButton(RectTransform parent, string text,float x,float y,Action click,
+            out RectTransform outline, out Image icon, out Text badge)
         {
-            var outline=Pill(parent,x,y,339,101,Ink);
+            outline=Pill(parent,x,y,339,101,Ink);
             Pill(outline,0,-2,326,89,Orange);
             Pill(outline,0,-9,326,77,Cream);
             Pill(outline,0,-6,324,75,Gold);
-            Icon(outline,art.play,-105,-6,41,46,Ink);
+            icon=Icon(outline,art.play,-105,-6,41,46,Ink);
+            badge=Label(outline,"A",-105,-7,34,52,Cream);
+            badge.enabled=false;
             var label=Label(outline,text,22,-6,43,210,Ink);
             Tap(outline,click);
             return label;
@@ -101,7 +114,9 @@ namespace SuperBella
             scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution=new Vector2(1600,900);
             scaler.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;
-            new GameObject("Menu input",typeof(EventSystem),typeof(InputSystemUIInputModule));
+            // PilotControls owns menu submit and navigation. Keep uGUI for pointer input only.
+            var events = new GameObject("Menu input",typeof(EventSystem),typeof(InputSystemUIInputModule));
+            events.GetComponent<EventSystem>().sendNavigationEvents=false;
             root=Box(canvas.transform,"Stage",0,0,1600,900);
             title=Box(root,"Title",0,0,1600,900);
             logo=Icon(title,art.logo,-301,-177,716,431,Neutral).rectTransform;
@@ -115,7 +130,7 @@ namespace SuperBella
             Label(name,game.Level.title,0,-1,32,291,Cream);
             Icon(name,art.star,-144,0,33,32,Neutral);
             Icon(name,art.star,144,0,33,32,Neutral);
-            ActionButton(title,"PLAY",-300,199,game.StartRun);
+            ActionButton(title,"PLAY",-300,199,game.StartRun,out playButton,out playIcon,out playBadge);
             caption=Label(title,"",0,377,26,960,Cream,true);
             best=Label(title,"",-300,285,27,600,Cream,true);
             hud=Box(root,"Run",0,0,1600,900);
@@ -152,7 +167,8 @@ namespace SuperBella
             heading=Label(card,"",0,-164,69,746,Gold);
             summary=Label(card,"",0,-65,32,700,Cream);
             secondary=Label(card,"",0,0,29,720,Sky);
-            primary=ActionButton(card,"",0,102,game.Confirm);
+            primary=ActionButton(card,"",0,102,game.Confirm,out resumeButton,out resumeIcon,out resumeBadge);
+            menuGuide=Label(modal,"",0,370,27,1300,Cream,true);
             homeButton=Pill(card,-110,208,180,51,Fade(Sky,.22f));
             Label(homeButton,"TITLE",0,-1,26,180,Cream);
             Tap(homeButton,game.Home);
@@ -168,6 +184,59 @@ namespace SuperBella
             muteLine=Pill(volume,0,0,46,6,Red).GetComponent<Image>();
             muteLine.rectTransform.localRotation=Quaternion.Euler(0,0,48);
             Tap(volume,game.Mute);
+            ShowControls(null);
+        }
+
+        void Focus(RectTransform next)
+        {
+            if (next==selected) return;
+            if (selected)
+            {
+                selected.localScale=Vector3.one;
+                selected.GetComponent<Outline>().enabled=false;
+            }
+            selected=next;
+            if (selected)
+            {
+                selected.localScale=Vector3.one*1.055f;
+                selected.GetComponent<Outline>().enabled=true;
+            }
+        }
+
+        public void MenuInput(Vector2Int direction, bool confirm)
+        {
+            var main=game.State==Mode.Title ? playButton : resumeButton;
+            if (!selected) Focus(main);
+            if (direction!=Vector2Int.zero)
+            {
+                if (selected==volume) Focus(main);
+                else if (selected==main)
+                {
+                    if (direction.y>0) Focus(volume);
+                    else if (game.State!=Mode.Title) Focus(direction.x>0 && game.State==Mode.Paused ? restart : homeButton);
+                }
+                else if (direction.y!=0) Focus(main);
+                else if (game.State==Mode.Paused) Focus(direction.x>0 ? restart : homeButton);
+            }
+            if (confirm) selected.GetComponent<Button>().onClick.Invoke();
+        }
+
+        void ShowControls(PadLabels labels)
+        {
+            bool xbox=labels==PadLabels.Xbox;
+            SetIcon(playIcon);
+            SetIcon(resumeIcon);
+
+            void SetIcon(Image icon)
+            {
+                icon.sprite=xbox?art.capsule:art.play;
+                icon.color=xbox?XboxGreen:Ink;
+                icon.rectTransform.sizeDelta=xbox?Vector2.one*49:new Vector2(41,46);
+            }
+            playBadge.enabled=resumeBadge.enabled=xbox;
+            caption.text=labels?.caption ?? "A / D   MOVE        SPACE   JUMP & GLIDE        X   PUNCH        ESC   PAUSE";
+            lastLabels=labels;
+            lastHint=null;
         }
 
         public static string TimeText(float s)
@@ -178,6 +247,8 @@ namespace SuperBella
 
         public void ScreenChanged()
         {
+            Focus(null);
+            lastHint=null;
             bool home=game.State==Mode.Title, playing=game.State==Mode.Playing, won=game.State==Mode.Won;
             title.gameObject.SetActive(home);
             hud.gameObject.SetActive(playing);
@@ -205,20 +276,28 @@ namespace SuperBella
                 toastTime=c==Cue.Fall?.65f:1.15f;
             }
         }
-        public void Draw(float t,float dt,bool pad)
+        public void Draw(float t,float dt,PadLabels labels,bool disconnected)
         {
+            if (lastLabels!=labels) ShowControls(labels);
+            if (labels==null) Focus(null);
+            else if (game.State!=Mode.Playing && !selected)
+                Focus(game.State==Mode.Title ? playButton : resumeButton);
             muteLine.enabled=game.Muted;
+            if (modal.gameObject.activeSelf)
+                menuGuide.text=game.State==Mode.Paused?labels?.shortcuts:labels?.results;
             if(game.State==Mode.Title)
             {
                 logo.localRotation=Quaternion.Euler(0,0,-2+Mathf.Sin(t*1.8f)*1.2f);
                 cat.anchoredPosition=new Vector2(349+6*Mathf.Cos(t*2),12+16*Mathf.Sin(t*2));
                 for(int i=0;i<twinkles.Length;i++) twinkles[i].transform.localScale=Vector3.one*(.84f+.64f*Mathf.Sin(i*2+t*3.5f));
-                caption.text=pad?"LEFT STICK   MOVE        A   JUMP & GLIDE        X   PUNCH        MENU   PAUSE":
-                    "A / D   MOVE        SPACE   JUMP & GLIDE        X   PUNCH        ESC   PAUSE";
                 return;
             }
             if(game.State==Mode.Paused)
-                summary.text=pad?"MOVE   LEFT STICK       JUMP   A       PUNCH   X":"MOVE   A / D       JUMP   SPACE       PUNCH   X";
+            {
+                summary.text=labels?.paused ?? "MOVE   A / D       JUMP   SPACE       PUNCH   X";
+                secondary.text=disconnected ? "Controller disconnected. Reconnect or press Enter." :
+                    "Hold jump to glide. Stomp bugs to bounce.";
+            }
             if(game.State!=Mode.Playing) return;
             var r=game.Current;
             float fraction=Mathf.InverseLerp(r.level.start,r.level.finish,r.feet.x);
@@ -235,11 +314,12 @@ namespace SuperBella
             flash.color=Fade(Red,Mathf.Max(0,flash.color.a-dt*1.4f));
             string tip="";
             foreach(var h in r.level.hints)
-                if(r.feet.x>=h.x && r.feet.x<h.end) { tip=pad?h.pad:h.keys; break; }
+                if(r.feet.x>=h.x && r.feet.x<h.end) { tip=labels!=null?h.pad:h.keys; break; }
             hint.gameObject.SetActive(tip!="");
-            if(message.text!=tip)
+            if(lastHint!=tip)
             {
-                message.text=tip;
+                lastHint=tip;
+                message.text=labels?.Hint(tip) ?? tip;
                 hint.sizeDelta=new Vector2(message.preferredWidth+65,57);
             }
         }

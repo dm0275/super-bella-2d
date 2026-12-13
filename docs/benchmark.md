@@ -7,9 +7,10 @@ Bella starts at x = 0 and finishes by landing at the cat gate at x = 252. The cl
 | Run | Time | Sun Stars | Coins | Defeats | Retries |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Fixed-step simulation | 27.38 s | 3 / 3 | 118 / 145 | 7 / 14 | 0 |
+| Unity Play Mode with scripted Xbox input | 27.40 s | 3 / 3 | 120 / 145 | 7 / 14 | 0 |
 | Mac player with scripted keyboard input | 28.32 s | 3 / 3 | 120 / 145 | 7 / 14 | 0 |
 
-The [editor check](../SuperBella/Assets/Editor/CourseChecks.cs) is the repeatable baseline. It starts immediately and advances at 120 simulation steps per second. Its speed route passes with all flags, three stars, at least 115 coins, zero respawns, and a time below 28 seconds. The separate player check included a short wait at spawn and sampled input at 60 Hz. Neither run estimates how long a first-time player will take. These runs verify a finish with all stars. A perfect coin route has yet to be tested.
+The [editor check](../SuperBella/Assets/Editor/CourseChecks.cs) is the repeatable baseline. It starts immediately and advances at 120 simulation steps per second. Its speed route passes with all flags, three stars, at least 115 coins, zero respawns, and a time below 28 seconds. The [Xbox check](../SuperBella/Assets/Tests/ControllerTests.cs) uses a virtual controller at 60 Hz. It alternates between the D-pad and left stick and presses A and X through the Input System. Separate tests cover menu focus, pause on disconnect, reconnect, movement and the Mac wired and wireless layouts. The separate player check included a short wait at spawn and sampled input at 60 Hz. These runs do not estimate how long a first-time player will take. Each route finishes with all stars. A perfect coin route has yet to be tested.
 
 ![Standalone player result](clear.jpg)
 

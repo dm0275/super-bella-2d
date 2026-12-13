@@ -4,6 +4,7 @@ namespace SuperBella
 {
     public static class Palette
     {
+        public static readonly Color XboxGreen = new Color32(16,124,48,255);
         public static readonly Color Ink = new Color32(27,24,66,255), Sky = new Color32(83,202,245,255),
             Cream = new Color32(255,250,223,255), Gold = new Color32(255,212,46,255),
             Orange = new Color32(230,94,13,255), Red = new Color32(246,36,62,255),

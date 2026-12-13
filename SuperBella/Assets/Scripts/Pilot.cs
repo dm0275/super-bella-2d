@@ -24,7 +24,8 @@ namespace SuperBella
         CinemachineCamera rig;
         Transform target, world;
         float sceneTime, accumulator, look, floorY, finishDelay;
-        bool padActive, jump, punch;
+        bool jump, punch;
+        readonly PilotControls controls = new();
         string RecordKey => "Best."+Level.id;
 
         void Start()
@@ -42,6 +43,7 @@ namespace SuperBella
             rig.Follow=target;
             var composer=rig.gameObject.AddComponent<CinemachinePositionComposer>();
             composer.Damping=new Vector3(.32f,.42f,0);
+            controls.Connect(Gamepad.current);
             ui=new Hud(this,art);
             ResetTo(Mode.Title);
         }
@@ -70,6 +72,7 @@ namespace SuperBella
         public void Pause()
         {
             if(State!=Mode.Playing && State!=Mode.Paused || Current.finished) return;
+            jump=punch=false;
             State=State==Mode.Playing?Mode.Paused:Mode.Playing;
             ui.ScreenChanged();
         }
@@ -78,6 +81,27 @@ namespace SuperBella
             if(State==Mode.Paused) Pause();
             else if(State!=Mode.Playing) StartRun();
         }
+        void OnEnable() => InputSystem.onDeviceChange += DeviceChanged;
+        void OnDisable() => InputSystem.onDeviceChange -= DeviceChanged;
+
+        void DeviceChanged(InputDevice device, InputDeviceChange change)
+        {
+            if (device is not Gamepad pad || ui == null) return;
+            switch (change)
+            {
+                case InputDeviceChange.Added:
+                case InputDeviceChange.Reconnected:
+                case InputDeviceChange.Enabled:
+                    if (controls.Active == null && State != Mode.Playing) controls.Connect(pad);
+                    break;
+                case InputDeviceChange.Disabled:
+                case InputDeviceChange.Disconnected:
+                case InputDeviceChange.Removed:
+                    if (controls.Lost(pad) && State == Mode.Playing) Pause();
+                    break;
+            }
+        }
+
         void OnApplicationFocus(bool focused)
         {
             if(!focused && State==Mode.Playing) Pause();
@@ -101,48 +125,32 @@ namespace SuperBella
 
         void Update()
         {
-            var k=Keyboard.current;
-            var p=Gamepad.current;
-            if(k!=null && k.anyKey.wasPressedThisFrame) padActive=false;
-            if(p!=null && (p.buttonSouth.wasPressedThisFrame || p.buttonWest.wasPressedThisFrame ||
-                p.leftStick.IsActuated(.3f) || p.dpad.IsActuated())) padActive=true;
-            bool pressed=k?.spaceKey.wasPressedThisFrame==true || p?.buttonSouth.wasPressedThisFrame==true;
-            bool back=k?.escapeKey.wasPressedThisFrame==true || p?.startButton.wasPressedThisFrame==true;
-            if(k?.mKey.wasPressedThisFrame==true) Mute();
-            if(back)
+            controls.Read();
+            if (controls.Mute) Mute();
+            if (controls.Pause)
             {
-                if(State==Mode.Won) Home(); else Pause();
+                if (State == Mode.Title && controls.Active != null) StartRun();
+                else if (State == Mode.Won) Home();
+                else Pause();
                 return;
             }
-            if(State!=Mode.Title && (k?.rKey.wasPressedThisFrame==true || p?.buttonNorth.wasPressedThisFrame==true))
-            { StartRun(); return; }
-            if(State!=Mode.Playing)
+            if (State != Mode.Title && controls.Restart) { StartRun(); return; }
+            if (State != Mode.Playing)
             {
-                if(State!=Mode.Title && (k?.tKey.wasPressedThisFrame==true || p?.buttonEast.wasPressedThisFrame==true))
-                    Home();
-                else if(pressed || k?.enterKey.wasPressedThisFrame==true) Confirm();
+                if (State != Mode.Title && controls.Home) Home();
+                else if (controls.Active != null) ui.MenuInput(controls.Navigate, controls.Confirm);
+                else if (controls.Confirm) Confirm();
                 return;
             }
-            var move=0f;
-            if(k!=null)
-            {
-                if(k.aKey.isPressed || k.leftArrowKey.isPressed) --move;
-                if(k.dKey.isPressed || k.rightArrowKey.isPressed) ++move;
-            }
-            if(p!=null && move==0)
-            {
-                move=p.dpad.x.ReadValue();
-                if(move==0) move=p.leftStick.x.ReadValue();
-                if(Mathf.Abs(move)<.15f) move=0;
-            }
-            jump|=pressed;
-            punch|=k?.xKey.wasPressedThisFrame==true || p?.buttonWest.wasPressedThisFrame==true;
-            var held=k?.spaceKey.isPressed==true || p?.buttonSouth.isPressed==true;
+
+            var input = controls.Action;
+            jump |= input.jump;
+            punch |= input.punch;
             accumulator+=Mathf.Min(.1f,Time.deltaTime);
             while(accumulator>=Run.Step)
             {
                 bool returning=Current.Returning;
-                Current.Tick(new Command{move=move,jump=jump,held=held,punch=punch});
+                Current.Tick(new Command{move=input.move,jump=jump,held=input.held,punch=punch});
                 jump=punch=false;
                 accumulator-=Run.Step;
                 if(returning && !Current.Returning) { rig.PreviousStateIsValid=false; look=0; }
@@ -175,7 +183,7 @@ namespace SuperBella
                 if(valley.shake>0) cam.transform.position+=(Vector3)(Random.insideUnitCircle*valley.shake);
             }
             valley.Draw(cam,dt,sceneTime,title);
-            ui.Draw(sceneTime,dt,padActive);
+            ui.Draw(sceneTime,dt,controls.Labels,controls.Disconnected);
         }
 
 #if UNITY_EDITOR
