@@ -1,0 +1,102 @@
+{
+  "id": "sunbell-01",
+  "title": "SUNBELL FALLS",
+  "start": 0,
+  "finish": 252,
+  "terrain": [
+    { "x": -9, "y": 0, "width": 25 },
+    { "x": 19, "y": 0, "width": 17 },
+    { "x": 25, "y": 2.15, "width": 4, "ledge": true },
+    { "x": 31, "y": 4, "width": 4, "ledge": true },
+    { "x": 39, "y": 1, "width": 9 },
+    { "x": 51, "y": 1.8, "width": 6, "ledge": true },
+    { "x": 60, "y": 0, "width": 22 },
+    { "x": 91, "y": 0, "width": 17 },
+    { "x": 111, "y": 0.7, "width": 12 },
+    { "x": 117, "y": 3, "width": 4, "ledge": true },
+    { "x": 126, "y": 4, "width": 7, "ledge": true },
+    { "x": 126, "y": 0, "width": 9 },
+    { "x": 138, "y": 1.5, "width": 6, "ledge": true },
+    { "x": 147, "y": 0, "width": 20 },
+    { "x": 171, "y": 1, "width": 7 },
+    { "x": 181, "y": 2, "width": 6, "ledge": true },
+    { "x": 190, "y": 0, "width": 18 },
+    { "x": 213, "y": 0, "width": 6, "ledge": true },
+    { "x": 224, "y": -0.4, "width": 5, "ledge": true },
+    { "x": 234, "y": -1, "width": 6 },
+    { "x": 243, "y": 0, "width": 22 }
+  ],
+  "bugs": [
+    { "type": "ladybug", "left": 10, "right": 13, "y": 0 },
+    { "type": "ladybug", "left": 27, "right": 32, "y": 0 },
+    { "type": "ladybug", "left": 42, "right": 46, "y": 1 },
+    { "type": "wasp", "left": 53, "right": 59, "y": 3.3 },
+    { "type": "wasp", "left": 97, "right": 103, "y": 1.4 },
+    { "type": "scarab", "left": 114, "right": 118, "y": 0.7 },
+    { "type": "ladybug", "left": 128, "right": 133, "y": 0 },
+    { "type": "wasp", "left": 139, "right": 146, "y": 3.25 },
+    { "type": "scarab", "left": 157, "right": 162, "y": 0 },
+    { "type": "ladybug", "left": 173, "right": 176.5, "y": 1 },
+    { "type": "wasp", "left": 181, "right": 186, "y": 3.8 },
+    { "type": "ladybug", "left": 194, "right": 197, "y": 0 },
+    { "type": "wasp", "left": 217, "right": 222, "y": 1.7 },
+    { "type": "scarab", "left": 244, "right": 247, "y": 0 }
+  ],
+  "trails": [
+    { "x": 3, "y": 0.9, "count": 5, "step": 1.05, "arc": 0, "rise": 0 },
+    { "x": 14, "y": 1, "count": 7, "step": 1.14, "arc": 2.35, "rise": 0 },
+    { "x": 21, "y": 0.9, "count": 3, "step": 1, "arc": 0, "rise": 0 },
+    { "x": 25.5, "y": 3.1, "count": 3, "step": 1.3, "arc": 0, "rise": 0 },
+    { "x": 35, "y": 1.1, "count": 6, "step": 1.24, "arc": 2.15, "rise": 1 },
+    { "x": 47, "y": 2, "count": 5, "step": 1.2, "arc": 1.7, "rise": 0.8 },
+    { "x": 55, "y": 2.65, "count": 7, "step": 1.2, "arc": 1.4, "rise": -1.8 },
+    { "x": 66, "y": 0.9, "count": 5, "step": 1.1, "arc": 0, "rise": 0 },
+    { "x": 80, "y": 1, "count": 10, "step": 1.37, "arc": 2.6, "rise": 0 },
+    { "x": 96, "y": 1, "count": 4, "step": 1.2, "arc": 0, "rise": 0 },
+    { "x": 106, "y": 1, "count": 7, "step": 1.15, "arc": 2.2, "rise": 0.7 },
+    { "x": 120, "y": 2.6, "count": 5, "step": 1.28, "arc": 2.4, "rise": 3 },
+    { "x": 130, "y": 4.9, "count": 3, "step": 1, "arc": 0, "rise": 0 },
+    { "x": 134, "y": 1, "count": 6, "step": 1.18, "arc": 2.15, "rise": 1.5 },
+    { "x": 143, "y": 2.5, "count": 6, "step": 1.13, "arc": 1.3, "rise": -1.7 },
+    { "x": 153, "y": 0.9, "count": 4, "step": 1.1, "arc": 0, "rise": 0 },
+    { "x": 165, "y": 1, "count": 7, "step": 1.2, "arc": 2.45, "rise": 1 },
+    { "x": 177, "y": 2, "count": 6, "step": 1.1, "arc": 1.7, "rise": 1 },
+    { "x": 185, "y": 3, "count": 6, "step": 1.28, "arc": 1.25, "rise": -2 },
+    { "x": 200, "y": 4.1, "count": 8, "step": 1.15, "arc": 1.28, "rise": 0.9 },
+    { "x": 208.8, "y": 3.2, "count": 6, "step": 1.25, "arc": 0, "rise": -2.2 },
+    { "x": 217, "y": 1, "count": 8, "step": 1.12, "arc": 2.3, "rise": -0.4 },
+    { "x": 227, "y": 0.6, "count": 8, "step": 1.14, "arc": 2.3, "rise": -0.7 },
+    { "x": 238, "y": 0, "count": 6, "step": 1.14, "arc": 2.3, "rise": 1 },
+    { "x": 248, "y": 0.9, "count": 4, "step": 1, "arc": 0, "rise": 0 }
+  ],
+  "flags": [
+    { "x": 64, "y": 0 },
+    { "x": 151, "y": 0 },
+    { "x": 193, "y": 0 }
+  ],
+  "hearts": [
+    { "x": 44, "y": 3.25 },
+    { "x": 103, "y": 0.93 },
+    { "x": 177, "y": 2 },
+    { "x": 236, "y": 0.1 }
+  ],
+  "flowers": [
+    { "x": 121, "y": 0.7 },
+    { "x": 199, "y": 0 }
+  ],
+  "stars": [
+    { "x": 33, "y": 5.1 },
+    { "x": 127.5, "y": 6.7 },
+    { "x": 204, "y": 6.4 }
+  ],
+  "hints": [
+    { "x": -3, "end": 5, "keys": "A / D   MOVE      SPACE   JUMP", "pad": "LEFT STICK   MOVE      A   JUMP" },
+    { "x": 5, "end": 13, "keys": "X   PUNCH    OR    JUMP ON BUGS", "pad": "X   PUNCH    OR    JUMP ON BUGS" },
+    { "x": 13, "end": 21, "keys": "HOLD SPACE TO GLIDE", "pad": "HOLD A TO GLIDE" },
+    { "x": 23, "end": 28, "keys": "TAKE THE HIGH PATH FOR A STAR", "pad": "TAKE THE HIGH PATH FOR A STAR" },
+    { "x": 72, "end": 87, "keys": "RUN + HOLD SPACE ACROSS THE FALLS", "pad": "RUN + HOLD A ACROSS THE FALLS" },
+    { "x": 108, "end": 117, "keys": "SCARABS TAKE TWO HITS", "pad": "SCARABS TAKE TWO HITS" },
+    { "x": 117, "end": 124, "keys": "RUN ONTO THE FLOWER", "pad": "RUN ONTO THE FLOWER" },
+    { "x": 193, "end": 209, "keys": "RUN ONTO FLOWER, THEN HOLD SPACE", "pad": "RUN ONTO FLOWER, THEN HOLD A" }
+  ]
+}
