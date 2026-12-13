@@ -6,7 +6,15 @@ Run through **Sunbell Falls** to the smiling stone cat gate. Follow the paw coin
 
 ## Play
 
-Open `SuperBella` in Unity **6000.6.4f1**, open [SunbellFalls.unity](SuperBella/Assets/Scenes/SunbellFalls.unity), and press Play. The Scene view uses gizmos to show the course. The game assembles the artwork in Play mode. The Mac build lives at `SuperBella/Builds/Super Bella.app` after a local build. Builds are excluded from Git.
+On macOS, install the Unity CLI and Unity **6000.6.4f1**. Close the project in the Unity Editor, then run this from the repository root.
+
+```sh
+make run
+```
+
+This checks the course, builds the Mac app, signs it locally, verifies the signature and launches the game. Use `make build` to skip launching. Unity writes the build log to `SuperBella/Logs/build-mac.log`.
+
+To play in the Editor, open the `SuperBella` project, load [SunbellFalls.unity](SuperBella/Assets/Scenes/SunbellFalls.unity), and press Play. The Scene view uses gizmos to show the course. The game assembles the artwork in Play mode. The standalone app lives at `SuperBella/Builds/Super Bella.app`. Builds are excluded from Git.
 
 ### Xbox controls
 
