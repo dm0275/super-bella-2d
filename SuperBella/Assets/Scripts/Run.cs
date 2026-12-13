@@ -185,6 +185,8 @@ namespace SuperBella
             }
             if(feet.x>=level.finish && grounded)
             {
+                velocity=Vector2.zero;
+                strike=hurt=immunity=landing=0;
                 finished=true;
                 Emit(Cue.Finish,feet+Vector2.up);
             }

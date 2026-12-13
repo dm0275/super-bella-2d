@@ -154,6 +154,62 @@ namespace SuperBella.Tests
 #endif
 
         [UnityTest]
+        public IEnumerator VictoryFreezesCombatAndClearsSurvivors()
+        {
+            yield return Press(South);
+            var r=game.Current;
+            r.feet=new Vector2(game.Level.finish-1,0);
+            r.velocity=Vector2.right*Run.Speed;
+            float lens=Camera.main.orthographicSize;
+            InputSystem.QueueStateEvent(pad,new GamepadState(DpadRight));
+            for(int i=0;i<20 && !r.finished;i++) yield return null;
+            Assert.AreEqual(Mode.Celebrating,game.State);
+            Assert.AreEqual(Vector2.zero,r.velocity);
+            float finishTime=r.time;
+            int coins=r.coins;
+            var scarab=r.bugs[^1];
+            var bug=System.Array.Find(Object.FindObjectsByType<SpriteRenderer>(),
+                s=>s.name=="scarab" && s.transform.position.x>240);
+            Assert.IsNotNull(bug);
+            var pose=bug.sprite;
+            // Update has locked the simulation. LateUpdate will draw this final position.
+            Vector3 position=scarab.feet;
+            yield return Press(North);
+            yield return Press(Start);
+            yield return Press(South);
+            Assert.AreEqual(Mode.Celebrating,game.State);
+            Assert.AreSame(r,game.Current);
+            for(int i=0;i<25;i++) yield return null;
+            Assert.IsTrue(bug.enabled);
+            Assert.AreSame(pose,bug.sprite);
+            Assert.AreEqual(position,bug.transform.position);
+            for(int i=0;i<15;i++) yield return null;
+            Assert.IsTrue(GameObject.Find("Golden shockwave").GetComponent<SpriteRenderer>().enabled);
+            var bella=GameObject.Find("Bella").GetComponent<SpriteRenderer>();
+            Assert.AreEqual("victory",bella.sprite.name);
+            var landing=bella.sprite;
+            for(int i=0;i<65;i++) yield return null;
+            Assert.IsFalse(bug.enabled);
+            Assert.AreNotSame(landing,bella.sprite);
+            Assert.AreEqual(2,scarab.hp);
+            Assert.AreEqual(0,r.defeats);
+            Assert.AreEqual(lens/1.2f,Camera.main.orthographicSize,.01f);
+            var wink=bella.sprite;
+            for(int i=0;i<150;i++) yield return null;
+            Assert.AreSame(wink,bella.sprite);
+            Assert.AreEqual(finishTime,r.time);
+            Assert.AreEqual(Mode.Won,game.State);
+            Assert.AreEqual(coins,r.coins);
+            Assert.IsTrue(Visible($"{coins} / {r.totalCoins}"));
+            Assert.AreEqual(0,r.stars);
+            foreach(var star in GameObject.Find("Rewards").GetComponentsInChildren<Image>())
+                if(star.sprite.name=="relics") Assert.AreNotEqual(Color.white,star.color);
+            yield return Press(East);
+            Assert.AreEqual(Mode.Title,game.State);
+            Assert.AreEqual(lens,Camera.main.orthographicSize,.01f);
+        }
+
+        [UnityTest]
         public IEnumerator XboxCourseAndReplay()
         {
             yield return Press(South);
@@ -176,7 +232,19 @@ namespace SuperBella.Tests
                 glided |= r.gliding;
                 Assert.AreEqual(0, r.losses, $"Missed landing at {r.feet}");
             }
-            Assert.AreEqual(Mode.Won, game.State, $"Stopped at {r.feet}");
+            Assert.AreEqual(Mode.Celebrating, game.State, $"Stopped at {r.feet}");
+            float finishTime=r.time;
+            int defeats=r.defeats;
+            for(int i=0;i<160 && game.State==Mode.Celebrating;i++) yield return null;
+            Assert.AreEqual(Mode.Won,game.State);
+            Assert.IsTrue(Visible("COURSE CLEAR!"));
+            for(int i=0;i<36;i++) yield return null;
+            Assert.IsFalse(Visible($"{r.coins} / {r.totalCoins}"));
+            for(int i=0;i<72;i++) yield return null;
+            Assert.IsTrue(Visible($"{r.coins} / {r.totalCoins}"));
+            Assert.AreEqual(game.NewRecord,Visible("NEW RECORD!"));
+            Assert.AreEqual(defeats,r.defeats);
+            Assert.AreEqual(finishTime,r.time);
             Assert.IsTrue(glided);
             Assert.AreEqual(3, r.stars);
             Assert.Greater(r.defeats, 0);

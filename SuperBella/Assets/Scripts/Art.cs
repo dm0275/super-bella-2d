@@ -14,9 +14,9 @@ namespace SuperBella
 
     public sealed class Art
     {
-        public readonly Sprite[] bella=new Sprite[8], bugs=new Sprite[6];
+        public readonly Sprite[] bella=new Sprite[8], bugs=new Sprite[6], victory=new Sprite[3];
         public readonly Sprite valley, cliff, ledge, gate, tree, bush, flag, coin, heart, star,
-            bloom, island, shadow, sparkle, logo, capsule, play;
+            bloom, island, shadow, sparkle, logo, capsule, play, ring;
         public static float Aspect(Sprite s) => s.rect.width/s.rect.height;
 
         // Sheet coordinates measured from top left. Individual pivots anchor the feet
@@ -38,6 +38,10 @@ namespace SuperBella
             bella[5]=Cut(hero,449,438,421,400,.586f,.05f);
             bella[6]=Cut(hero,891,445,439,396,.586f,.05f);
             bella[7]=Cut(hero,1334,465,440,377,.57f,.06f);
+            var poses=Sheet("victory");
+            victory[0]=Cut(poses,0,0,724,724,.61f,.062f);
+            victory[1]=Cut(poses,724,0,724,724,.605f,.045f);
+            victory[2]=Cut(poses,1448,0,724,724,.625f,.045f);
             var b=Sheet("bugs");
             for(int i=0;i<2;i++)
             {
@@ -63,18 +67,19 @@ namespace SuperBella
             logo=Cut(Sheet("logo"),0,0,1616,973);
             shadow=Shape((x,y)=>Mathf.Pow(Mathf.Max(0,1-x*x-y*y),1.6f));
             sparkle=Shape((x,y)=>Mathf.Clamp01((1-Mathf.Sqrt(Mathf.Abs(x))-Mathf.Sqrt(Mathf.Abs(y)))*12));
+            ring=Shape((x,y)=>Mathf.Exp(-Mathf.Abs(x*x+y*y-.90f)*28),size:512);
             capsule=Shape((x,y)=>Mathf.Clamp01((1-x*x-y*y)*40),true);
             play=Shape((x,y)=>x>-.62f && Mathf.Abs(y)<(.87f-x)*.55f?1:0);
         }
 
-        static Sprite Shape(System.Func<float,float,float> alpha, bool sliced=false)
+        static Sprite Shape(System.Func<float,float,float> alpha, bool sliced=false,int size=96)
         {
-            const int size=96;
+            float half=(size-1)*.5f;
             var t=new Texture2D(size,size,TextureFormat.RGBA32,false);
             t.wrapMode=TextureWrapMode.Clamp;
             for (int y=0;y<size;y++)
                 for(int x=0;x<size;x++)
-                    t.SetPixel(x,y,Palette.Fade(Palette.Neutral,alpha((x-47.5f)/47.5f,(y-47.5f)/47.5f)));
+                    t.SetPixel(x,y,Palette.Fade(Palette.Neutral,alpha((x-half)/half,(y-half)/half)));
             t.Apply(false,true);
             return Sprite.Create(t,new Rect(0,0,size,size),Vector2.one*.5f,100,0,
                 SpriteMeshType.FullRect,sliced?Vector4.one*47:Vector4.zero);

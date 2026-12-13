@@ -12,7 +12,15 @@ Bella starts at x = 0 and finishes by landing at the cat gate at x = 252. The cl
 
 The [editor check](../SuperBella/Assets/Editor/CourseChecks.cs) is the repeatable baseline. It starts immediately and advances at 120 simulation steps per second. Its speed route passes with all flags, three stars, at least 115 coins, zero respawns, and a time below 28 seconds. The [Xbox check](../SuperBella/Assets/Tests/ControllerTests.cs) uses a virtual controller at 60 Hz. It alternates between the D-pad and left stick and presses A and X through the Input System. Separate tests cover menu focus, pause on disconnect, reconnect, movement and the Mac wired and wireless layouts. The separate player check included a short wait at spawn and sampled input at 60 Hz. These runs do not estimate how long a first-time player will take. Each route finishes with all stars. A perfect coin route has yet to be tested.
 
-![Standalone player result](clear.jpg)
+## Finish sequence
+
+The first grounded step at the gate locks time, coins, stars, retries and defeats. A separate clock drives the 2.5-second celebration. Bella jumps, lands at 0.64 seconds and sends a golden ring through the frozen enemies. Each surviving enemy disappears in sparkles as the wave reaches it. Its health and the defeat count stay unchanged.
+
+The camera zooms to 1.2×, then moves to leave Bella visible beside the results. The coin counter climbs to the saved total and each earned star appears with a chime. The first completion or a faster time earns a new record banner. Replay and Title are available as soon as the card appears.
+
+For a new course, leave room to the right of the gate for the camera pan. Check both a finish with surviving enemies and one with all three stars. Confirm that replay restores the normal camera and movement.
+
+![Bella winks beside the animated results in the Mac player](clear.jpg)
 
 ## How the route teaches movement
 

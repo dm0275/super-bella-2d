@@ -10,6 +10,12 @@ namespace SuperBella
     public sealed class Hud
     {
         readonly Art art;
+        readonly Soundtrack sound;
+        readonly RectTransform card, rewards, record;
+        readonly Image shade, pauseStar;
+        readonly Image[] prizeStars;
+        readonly Text rewardCoins, rewardBugs;
+        int shownCoins, shownStars;
         readonly Font font;
         readonly Pilot game;
         readonly RectTransform root, title, hud, modal, logo, cat, progress, hint, volume;
@@ -103,8 +109,9 @@ namespace SuperBella
             return label;
         }
 
-        public Hud(Pilot pilot, Art art)
+        public Hud(Pilot pilot, Art art, Soundtrack sound)
         {
+            this.sound=sound;
             game=pilot;
             this.art=art;
             font=Resources.Load<Font>("LilitaOne");
@@ -161,9 +168,30 @@ namespace SuperBella
             flash=Icon(root,null,0,0,6000,6000,Fade(Red,0));
 
             modal=Box(root,"Result or pause",0,0,1600,900);
-            Icon(modal,null,0,0,6000,6000,Fade(Ink,.52f));
-            var card=Pill(modal,0,0,770,573,Ink);
-            Icon(card,art.star,0,-272,126,120,Neutral);
+            shade=Icon(modal,null,0,0,6000,6000,Fade(Ink,.52f));
+            card=Pill(modal,0,0,770,573,Ink);
+            pauseStar=Icon(card,art.star,0,-272,126,120,Neutral);
+            rewards=Box(card,"Rewards",0,0,770,573);
+            prizeStars=new Image[stars.Length];
+            for(int i=0;i<stars.Length;i++)
+            {
+                float offset=i-(stars.Length-1)*.5f;
+                float size=offset==0?166:134;
+                var prize=Icon(rewards,art.star,offset*152,-291+Mathf.Abs(offset)*27,size,size*.95f,Neutral);
+                prize.rectTransform.localRotation=Quaternion.Euler(0,0,-offset*13);
+                prizeStars[i]=prize;
+            }
+            var score=Pill(rewards,0,-67,526,70,Fade(Sky,.14f));
+            Icon(score,art.coin,-207,0,54,54,Neutral);
+            rewardCoins=Label(score,"",-85,-1,37,191,Gold);
+            Pill(score,29,0,3,39,Fade(Sky,.4f));
+            Icon(score,art.bugs[0],86,0,65,48,Neutral);
+            rewardBugs=Label(score,"",179,-1,32,145,Cream);
+            record=Pill(modal,-344,-308,322,76,Ink);
+            Pill(record,0,0,312,66,Gold);
+            Pill(record,0,0,304,58,Red);
+            Label(record,"NEW RECORD!",0,-2,36,286,Cream,true);
+            record.localRotation=Quaternion.Euler(0,0,6);
             heading=Label(card,"",0,-164,69,746,Gold);
             summary=Label(card,"",0,-65,32,700,Cream);
             secondary=Label(card,"",0,0,29,720,Sky);
@@ -252,13 +280,25 @@ namespace SuperBella
             bool home=game.State==Mode.Title, playing=game.State==Mode.Playing, won=game.State==Mode.Won;
             title.gameObject.SetActive(home);
             hud.gameObject.SetActive(playing);
-            modal.gameObject.SetActive(!playing && !home);
-            volume.gameObject.SetActive(!playing);
+            modal.gameObject.SetActive(won || game.State==Mode.Paused);
+            volume.gameObject.SetActive(game.State==Mode.Paused || home || won);
+            pauseStar.enabled=summary.enabled=!won;
+            rewards.gameObject.SetActive(won);
+            record.gameObject.SetActive(won && game.NewRecord);
+            card.anchoredPosition=won?new Vector2(350,-12):Vector2.zero;
+            card.localScale=won?Vector3.zero:Vector3.one;
+            shade.color=Fade(Ink,won?0:.52f);
             var r=game.Current;
             best.text=game.Best>0?"BEST   "+TimeText(game.Best):"";
             heading.text=won?"COURSE CLEAR!":"PAUSED";
-            summary.text=won?$"{r.coins} / {r.totalCoins} COINS      {r.stars} / {stars.Length} STARS      {r.defeats} BUGS":
-                "MOVE   A / D       JUMP   SPACE       PUNCH   X";
+            if(won)
+            {
+                shownCoins=-1;
+                shownStars=0;
+                rewardBugs.text=r.defeats==1?"1 BUG":$"{r.defeats} BUGS";
+                record.localScale=Vector3.zero;
+            }
+            summary.text="MOVE   A / D       JUMP   SPACE       PUNCH   X";
             secondary.text=won?$"{TimeText(r.time)}     BEST   {TimeText(game.Best)}     RETRIES   {r.losses}":
                 "Hold jump to glide. Stomp bugs to bounce.";
             primary.text=won?"REPLAY":"RESUME";
@@ -276,9 +316,47 @@ namespace SuperBella
                 toastTime=c==Cue.Fall?.65f:1.15f;
             }
         }
+        static float Pop(float progress)
+        {
+            float u=Mathf.Clamp01(progress)-1;
+            return 1+u*u*(2.7f*u+1.7f);
+        }
+
+        void DrawResults(float elapsed)
+        {
+            var r=game.Current;
+            card.localScale=Vector3.one*Pop(elapsed/.34f);
+            shade.color=Fade(Ink,.22f*Mathf.Clamp01(elapsed/.36f));
+            float progress=Mathf.Clamp01((elapsed-.22f)/.94f);
+            int coins=Mathf.FloorToInt(r.coins*progress*(2-progress));
+            if(coins!=shownCoins)
+            {
+                rewardCoins.text=$"{coins} / {r.totalCoins}";
+                shownCoins=coins;
+            }
+            for(int i=0;i<prizeStars.Length;i++)
+            {
+                var star=prizeStars[i];
+                float age=elapsed-.42f-i*.29f;
+                bool earned=i<r.stars && age>=0;
+                star.color=earned?Neutral:Color.Lerp(Ink,Cream,.26f);
+                star.rectTransform.localScale=Vector3.one*(earned?.62f+.38f*Pop(age/.18f)
+                    +.2f*Mathf.Sin(Mathf.PI*Mathf.Clamp01(age/.25f)):.78f);
+                if(earned && i>=shownStars)
+                {
+                    sound.Reward(i);
+                    shownStars=i+1;
+                }
+            }
+            if(game.NewRecord)
+                record.localScale=Vector3.one*Pop((elapsed-1.24f)/.33f);
+        }
+
         public void Draw(float t,float dt,PadLabels labels,bool disconnected)
         {
             if (lastLabels!=labels) ShowControls(labels);
+            if (game.State==Mode.Celebrating) return;
+            if (game.State==Mode.Won) DrawResults(game.VictoryTime-Victory.Results);
             if (labels==null) Focus(null);
             else if (game.State!=Mode.Playing && !selected)
                 Focus(game.State==Mode.Title ? playButton : resumeButton);

@@ -19,7 +19,8 @@ namespace SuperBella
         readonly Queue<SpriteRenderer> pool=new();
         readonly List<Spark> flying=new();
         struct Spark { public SpriteRenderer sprite; public Vector2 speed; public float age, size; }
-        float stride;
+        readonly SpriteRenderer wave, rim, glow, twinkle;
+        float stride, enemyTime, previousVictory;
         public float shake;
 
         public Valley(Transform root,Art art,Run run)
@@ -83,6 +84,10 @@ namespace SuperBella
             for(int i=0;i<enemies.Length;i++) enemies[i]=Make(art.bugs[0],5,run.bugs[i].path.type);
             contact=Make(art.shadow,2,"Contact shadow");
             hero=Make(art.bella[4],8,"Bella");
+            wave=Make(art.ring,6,"Golden shockwave");
+            rim=Make(art.ring,7,"Shockwave rim");
+            glow=Make(art.shadow,6,"Landing light");
+            twinkle=Make(art.sparkle,9,"Wink");
             for(int i=0;i<80;i++) pool.Enqueue(Make(art.sparkle,12));
         }
 
@@ -108,22 +113,35 @@ namespace SuperBella
         public void Burst(Cue cue,Vector2 pos)
         {
             int count=cue switch {
-                Cue.Finish=>75, Cue.Star or Cue.Flag=>30, Cue.Break or Cue.Hurt=>19,
+                Cue.Finish=>48, Cue.Star or Cue.Flag=>30, Cue.Break or Cue.Hurt=>19,
                 Cue.Land or Cue.Jump=>5, _=>9 };
             if(cue==Cue.Hurt || cue==Cue.Break || cue==Cue.Hit) shake=.14f;
             for(int i=0;i<count && pool.Count>0;i++)
             {
                 var s=pool.Dequeue();
                 s.transform.position=pos;
+                s.sprite=art.sparkle;
+                // Keep the landing burst behind Bella so her face stays readable.
+                s.sortingOrder=run.finished?7:12;
+                if(cue==Cue.Finish)
+                {
+                    // Two upward fans leave the face clear during the wink.
+                    s.sprite=i%3==0?art.sparkle:art.capsule;
+                    s.color=i%3==0?Gold:i%3==1?Sky:Red;
+                    float side=i%2==0?1:-1;
+                    s.transform.position+=Vector3.right*(side*.77f);
+                    flying.Add(new Spark { sprite=s, speed=new Vector2(side*Random.Range(.65f,5f),Random.Range(5f,10f)),
+                        size=Random.Range(.14f,.31f),age=Random.Range(1.2f,1.7f) });
+                    continue;
+                }
                 s.color=i%3==0?Cream:cue==Cue.Hurt?Red:cue==Cue.Jump || cue==Cue.Land?Leaf:Gold;
-                if(cue==Cue.Finish && i%2==1) s.color=i%4==1?Sky:Red;
                 float speed=count<8?2:count<30?4:8;
                 flying.Add(new Spark { sprite=s,speed=Random.insideUnitCircle*speed+Vector2.up*(speed*.63f),
                     size=Random.Range(.12f,.42f),age=count>=30?1.1f:.48f });
             }
         }
 
-        public void Draw(Camera cam,float dt,float t,bool title)
+        public void Draw(Camera cam,float dt,float t,bool title,float victory)
         {
             Vector2 center=cam.transform.position;
             float h=cam.orthographicSize*2,w=h*cam.aspect;
@@ -169,20 +187,34 @@ namespace SuperBella
                 s.color=i<run.checkpoint?Neutral:Fade(Neutral,.7f);
                 SetHeight(s,run.level.flags[i],i<run.checkpoint?2.75f:2.15f);
             }
+            if(!run.finished) enemyTime=t;
+            float radius=WaveRadius(victory);
             for(int i=0;i<enemies.Length;i++)
             {
                 var bug=run.bugs[i];
                 var s=enemies[i];
                 if(bug.hp==0 || title) { s.enabled=false; continue; }
-                int pose=FloorToInt(t*(bug.Flying?21:8))%2;
+                if(run.finished)
+                {
+                    float distance=Vector2.Distance(bug.feet,run.feet);
+                    if(distance<=radius || victory>=Victory.Results)
+                    {
+                        if(s.enabled && Abs(bug.feet.x-center.x)<w*.5f+1)
+                            Burst(Cue.Star,bug.feet+Vector2.up*.6f);
+                        s.enabled=false;
+                        continue;
+                    }
+                }
+                int pose=FloorToInt(enemyTime*(bug.Flying?21:8))%2;
                 s.sprite=art.bugs[pose*3+(bug.Flying?1:bug.Tank?2:0)];
                 s.flipX=bug.facing==1;
                 s.color=bug.stun>0 ? Red : Neutral;
                 float size=bug.Tank?1.25f:bug.Flying?1.28f:.97f;
-                SetHeight(s,bug.feet,size*(1+.025f*Sin(17*t)));
+                SetHeight(s,bug.feet,size*(1+.025f*Sin(17*enemyTime)));
             }
 
-            if(!title) DrawBella(dt,t);
+            if(run.finished) DrawVictory(victory,radius);
+            else if(!title) DrawBella(dt,t);
             else hero.enabled=contact.enabled=false;
             for(int i=flying.Count-1;i>=0;i--)
             {
@@ -191,15 +223,78 @@ namespace SuperBella
                 if(f.age<=0)
                 {
                     f.sprite.enabled=false;
+                    f.sprite.transform.rotation=Quaternion.identity;
                     pool.Enqueue(f.sprite);
                     flying.RemoveAt(i);
                     continue;
                 }
                 f.speed.y-=dt*12;
-                SetHeight(f.sprite,(Vector2)f.sprite.transform.position+dt*f.speed,f.size*Min(1,f.age*3));
+                Vector2 point=(Vector2)f.sprite.transform.position+dt*f.speed;
+                float size=f.size*Min(1,f.age*3);
+                if(f.sprite.sprite==art.capsule)
+                {
+                    f.sprite.transform.Rotate(0,0,dt*360*f.speed.x);
+                    Place(f.sprite,point,size*.42f,size);
+                }
+                else SetHeight(f.sprite,point,size);
                 flying[i]=f;
             }
             shake=Max(0,shake-dt);
+        }
+
+        static float WaveRadius(float t) => (t-Victory.Landing)*14;
+
+        void DrawVictory(float t,float radius)
+        {
+            Vector2 feet=run.feet;
+            float impact=t-Victory.Landing;
+            if(previousVictory<Victory.Landing && impact>=0)
+                Burst(Cue.Star,feet+Vector2.up*.08f);
+            if(previousVictory<Victory.Wink && t>=Victory.Wink)
+                Burst(Cue.Finish,feet+Vector2.up);
+            previousVictory=t;
+
+            // The simulated feet stay at the gate. Only the rendered jump leaves the ground.
+            float u=Clamp01(t/Victory.Landing);
+            float lift=4*1.55f*u*(1-u);
+            hero.flipX=false;
+            hero.color=Neutral;
+            hero.transform.rotation=Quaternion.identity;
+            hero.sprite=impact<0?art.bella[5]:t<Victory.Stand?art.victory[0]:
+                t<Victory.Wink?art.victory[1]:art.victory[2];
+            float size=1.86f;
+            if(impact<0) size=1.8f;
+            else if(t<Victory.Stand) size-=.19f*(1-SmoothStep(0,1,impact/.13f));
+            else
+            {
+                float sincePose=t-(t<Victory.Wink?Victory.Stand:Victory.Wink);
+                size+=.12f*Sin(PI*Clamp01(sincePose/.21f))+.015f*Sin(t*4);
+            }
+            SetHeight(hero,feet+Vector2.up*lift,size);
+            contact.color=Fade(Ink,.82f/(1+lift));
+            Place(contact,feet,1.6f,.28f);
+
+            wave.enabled=rim.enabled=glow.enabled=impact>=0 && impact<.88f;
+            if(wave.enabled)
+            {
+                float fade=1-InverseLerp(.48f,.88f,impact);
+                float diameter=Max(.2f,radius*2.11f);
+                Vector2 origin=feet+Vector2.up*.12f;
+                wave.color=Fade(Gold,fade);
+                rim.color=Fade(Cream,fade);
+                glow.color=Fade(Gold,.78f*fade);
+                Place(glow,origin,diameter+3,2.3f);
+                Place(wave,origin,diameter,.42f+diameter*.14f);
+                Place(rim,origin,diameter*.96f,.33f+diameter*.13f);
+            }
+
+            twinkle.enabled=t>=Victory.Wink && t<Victory.Wink+.46f;
+            if(twinkle.enabled)
+            {
+                float phase=(t-Victory.Wink)/.46f;
+                twinkle.color=Cream;
+                SetHeight(twinkle,feet+new Vector2(.67f,1.29f+phase*.32f),.55f*Sin(phase*PI));
+            }
         }
 
         void DrawBella(float dt,float t)

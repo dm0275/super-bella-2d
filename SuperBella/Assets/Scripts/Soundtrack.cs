@@ -11,6 +11,8 @@ namespace SuperBella
         const int Rate=24000;
         readonly Dictionary<Cue,AudioClip> sounds=new();
         readonly AudioSource music,fx;
+        readonly AudioClip[] chimes=new AudioClip[3];
+        bool victory;
         public bool muted { get; private set; }
 
         public Soundtrack(GameObject owner)
@@ -23,6 +25,14 @@ namespace SuperBella
             muted=PlayerPrefs.GetInt("Quiet",0)==1;
             music.mute=fx.mute=muted;
             foreach(Cue cue in Enum.GetValues(typeof(Cue))) sounds[cue]=CreateEffect(cue);
+            for(int i=0;i<chimes.Length;i++)
+            {
+                var pcm=new float[Rate/2];
+                float hz=i==0?784:i==1?988:1175;
+                Note(pcm,0,.44f,hz,.31f);
+                Note(pcm,.032f,.45f,hz*2,.12f);
+                chimes[i]=Clip("Sun Star "+(i+1),pcm);
+            }
             music.clip=Theme();
             music.Play();
         }
@@ -33,8 +43,23 @@ namespace SuperBella
             PlayerPrefs.SetInt("Quiet",muted?1:0);
             PlayerPrefs.Save();
         }
+        public void ResetVictory()
+        {
+            if(!victory) return;
+            victory=false;
+            fx.Stop();
+            music.UnPause();
+        }
+
+        public void Reward(int star) => fx.PlayOneShot(chimes[Min(star,chimes.Length-1)]);
+
         public void Play(Cue sound)
         {
+            if(sound==Cue.Finish)
+            {
+                victory=true;
+                music.Pause();
+            }
             fx.pitch=sound==Cue.Coin ? UnityEngine.Random.Range(.97f,1.1f) : 1;
             fx.PlayOneShot(sounds[sound],sound==Cue.Land?.32f:1);
         }
@@ -65,6 +90,21 @@ namespace SuperBella
 
         static AudioClip CreateEffect(Cue c)
         {
+            if(c==Cue.Finish)
+            {
+                var music=new float[Rate*3];
+                float[] ascent={523,659,784,1046};
+                for(int i=0;i<ascent.Length;i++) Note(music,i*.12f,.45f,ascent[i],.32f);
+                Note(music,Victory.Landing,.51f,135,.64f,-95,.24f);
+                Note(music,Victory.Landing,.62f,523,.24f,550,.53f);
+                Note(music,Victory.Stand,.58f,659,.28f);
+                Note(music,Victory.Stand+.18f,.49f,784,.29f);
+                Note(music,Victory.Stand+.36f,.44f,988,.32f);
+                foreach(float hz in new[]{262,392,659,1046})
+                    Note(music,Victory.Wink,1.36f,hz,.19f);
+                Note(music,Victory.Wink+.11f,.58f,1568,.16f);
+                return Clip("Bella's victory",music);
+            }
             var p=new float[Rate];
             switch(c)
             {
@@ -75,9 +115,9 @@ namespace SuperBella
                 case Cue.Land: case Cue.Punch: Note(p,0,.21f,155,.69f,-100,.74f); break;
                 case Cue.Break: case Cue.Hit: Note(p,0,.3f,115,.7f,-80,.45f); Note(p,.02f,.22f,664,.26f,-490); break;
                 default:
-                    float[] notes={523,659,784,1046,1318};
-                    for(int i=0;i<(c==Cue.Finish?5:3);i++)
-                        Note(p,i*(c==Cue.Finish?.123f:.072f),.46f,notes[i],.36f);
+                    float[] notes={523,659,784};
+                    for(int i=0;i<notes.Length;i++)
+                        Note(p,i*.072f,.46f,notes[i],.36f);
                     break;
             }
             return Clip(c.ToString(),p);

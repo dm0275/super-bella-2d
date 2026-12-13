@@ -25,6 +25,13 @@ Top row: four distinct phases of a running cycle. 1 full stride run, nearest leg
 Bottom row: 1 standing still smiling confidently at rest, 2 joyful high jump with one fist raised, 3 gliding in the air arms out cape lifted flying backwards, 4 fierce forward horizontal superhero punch with an enlarged red fist reaching right in front and feet trailing left.
 Isolate all eight figures within their own square cell with plenty of transparent margin between and around each, nothing touching, no cropping. No floor, NO cast shadows, NO panels, NO grid lines, labels or writing except badge. No motion blur or effects.
 
+### [victory](../SuperBella/Assets/Resources/Art/victory.png)
+
+The existing Bella sprite sheet supplied the character reference. Three equal cells show her superhero landing, proud stance and raised paw with a wink. The jump uses the original airborne sprite. The impact, shockwave, twinkle and confetti use pooled sprites and the game palette. A short victory tune replaces the course music until replay or return to title.
+
+Create a NEW 2D platform game sprite atlas using the supplied sprite sheet as strict character and art direction reference. Exactly THREE full body Super Bella kitten poses in ONE horizontal row, wide 3:1 canvas. Three equal square cells, each isolated and centered, generous COMPLETELY transparent padding on all sides of each character, no overlap, no panels. Match this exact little kitten's high-end animated movie 3D rendering, identical head proportions, luminous green eyes, chunky red square glasses, grey fur and white blaze, white tummy, red gloves and boots, small red square SB chest badge, windblown red SB cape billowing toward the left, grey white-tipped tail, warm sunny rim light. Consistent head sizes and foot baseline.
+LEFT THIRD pose 1: dynamic three-point superhero landing facing three quarters to the right, on one bent knee, one red gloved paw planted firmly on the ground between feet, the other fist swept backwards, head low, looking determined, cape flying up behind her. CENTER THIRD pose 2: standing proudly full height facing the viewer with BOTH paws on hips, boots apart, chest out, both eyes open, happy confident smile. RIGHT THIRD pose 3: same standing pose facing viewer now raising one red paw triumphantly high beside her head, other paw still on hip, giving a big joyful smile and an unmistakable cute WINK with one eye closed and the other green eye wide open. No prop, floor, scenery, motion effects, background glow, shadow, writing outside SB badges or extra characters. Transparent alpha background.
+
 ### [bugs](../SuperBella/Assets/Resources/Art/bugs.png)
 
 Reference images were Enemies01.png and Enemies02.png.
