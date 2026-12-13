@@ -1,2 +1,15 @@
 .idea/
 .DS_Store
+# Unity regenerates these locally
+/SuperBella/[Ll]ibrary/
+/SuperBella/[Tt]emp/
+/SuperBella/[Oo]bj/
+/SuperBella/[Bb]uild*/
+/SuperBella/[Ll]ogs/
+/SuperBella/[Uu]ser[Ss]ettings/
+/SuperBella/.vs*/
+/SuperBella/*.csproj
+/SuperBella/*.sln*
+/SuperBella/*.user*
+/SuperBella/MemoryCaptures/
+/SuperBella/Recordings/
