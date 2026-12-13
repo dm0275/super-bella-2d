@@ -6,6 +6,8 @@ Run through **Sunbell Falls** to the smiling stone cat gate. Follow the paw coin
 
 ## Play
 
+Run `make` or `make help` from the repository root to list the available targets without building or launching the game.
+
 On macOS, install the Unity CLI and Unity **6000.6.4f1**. Close the project in the Unity Editor, then run this from the repository root.
 
 ```sh
