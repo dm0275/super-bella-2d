@@ -42,6 +42,8 @@ Tap jump for a low hop. Land on a bug to bounce or punch as you approach. A scar
 
 ## Build and compare
 
+**Every level must meet the [Sunbell Falls quality standard](docs/level-standard.md).** Run `make check` with the Unity project closed to verify the pilot and test every registered level without building or launching the Mac app. The standard includes a playtest checklist and a reusable review template.
+
 The **Super Bella** Editor menu includes **Verify Sunbell Falls** and **Build Mac pilot**. The latter runs the checks before building. With the editor closed, the equivalent Unity CLI commands from the repository root are
 
 ```sh

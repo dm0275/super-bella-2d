@@ -16,22 +16,34 @@ namespace SuperBella.Tests
         Pilot game;
         Gamepad pad;
         int fps;
-        const string Record = "Best.sunbell-01";
+        string recordKey;
         float savedBest;
         int savedMute;
 
-        [UnitySetUp]
-        public IEnumerator SetUp()
+        [SetUp]
+        public void SetUp()
         {
             fps = Time.captureFramerate;
             Time.captureFramerate = 60;
-            savedBest = PlayerPrefs.GetFloat(Record, -1);
+            recordKey = null;
             savedMute = PlayerPrefs.GetInt("Quiet", -1);
             pad = InputSystem.AddDevice<XInputController>();
-            yield return SceneManager.LoadSceneAsync("SunbellFalls");
+        }
+
+        IEnumerator LoadLevel(string name = "SunbellFalls")
+        {
+            yield return SceneManager.LoadSceneAsync($"Assets/Scenes/{name}.unity");
             yield return null;
             game = Object.FindAnyObjectByType<Pilot>();
+            Assert.IsNotNull(game, name);
             Assert.AreEqual(Mode.Title, game.State);
+            recordKey = "Best." + game.Level.id;
+            savedBest = PlayerPrefs.GetFloat(recordKey, -1);
+#if UNITY_EDITOR
+            var layout = new UnityEditor.SerializedObject(game).FindProperty("course").objectReferenceValue;
+            Assert.AreEqual($"Assets/Levels/{name}.json", UnityEditor.AssetDatabase.GetAssetPath(layout),
+                $"Check Pilot → Course in {name}");
+#endif
         }
 
         [TearDown]
@@ -39,8 +51,11 @@ namespace SuperBella.Tests
         {
             Time.captureFramerate = fps;
             if (pad.added) InputSystem.RemoveDevice(pad);
-            if (savedBest < 0) PlayerPrefs.DeleteKey(Record);
-            else PlayerPrefs.SetFloat(Record, savedBest);
+            if (recordKey != null)
+            {
+                if (savedBest < 0) PlayerPrefs.DeleteKey(recordKey);
+                else PlayerPrefs.SetFloat(recordKey, savedBest);
+            }
             if (savedMute < 0) PlayerPrefs.DeleteKey("Quiet");
             else PlayerPrefs.SetInt("Quiet", savedMute);
             PlayerPrefs.Save();
@@ -64,6 +79,7 @@ namespace SuperBella.Tests
         [UnityTest]
         public IEnumerator MenusDisconnectAndReconnect()
         {
+            yield return LoadLevel();
             Assert.IsTrue(Visible("LB   SOUND"));
             bool muted = game.Muted;
             yield return Press(DpadUp);
@@ -102,6 +118,7 @@ namespace SuperBella.Tests
         [UnityTest]
         public IEnumerator StickAndDpad()
         {
+            yield return LoadLevel();
             yield return Press(Start);
             Assert.AreEqual(Mode.Playing, game.State);
             InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = new Vector2(.18f,0) });
@@ -121,6 +138,7 @@ namespace SuperBella.Tests
         [UnityTest]
         public IEnumerator MacXboxLayouts()
         {
+            yield return LoadLevel();
             foreach (string layout in new[] { "XboxGamepadMacOSNative", "XboxGamepadMacOSWireless" })
             {
                 InputSystem.RemoveDevice(pad);
@@ -156,6 +174,7 @@ namespace SuperBella.Tests
         [UnityTest]
         public IEnumerator VictoryFreezesCombatAndClearsSurvivors()
         {
+            yield return LoadLevel();
             yield return Press(South);
             var r=game.Current;
             r.feet=new Vector2(game.Level.finish-1,0);
@@ -209,22 +228,26 @@ namespace SuperBella.Tests
             Assert.AreEqual(lens,Camera.main.orthographicSize,.01f);
         }
 
+        static IEnumerable LevelNames => LevelRoute.All.Keys;
+
         [UnityTest]
-        public IEnumerator XboxCourseAndReplay()
+        public IEnumerator XboxCourseAndReplay([ValueSource(nameof(LevelNames))] string name)
         {
+            yield return LoadLevel(name);
+            var route = LevelRoute.All[name];
             yield return Press(South);
-            float[] jumps = {14,23,29,36,46,55,80,106,133,143,165,176,185,217,227,238};
+            var jumps = route.jumps;
             var r = game.Current;
             int next = 0;
             float holdUntil = 0;
             bool glided = false;
-            for (int i = 0; i < 60*35 && game.State == Mode.Playing; i++)
+            for (int i = 0; i < 60*route.maxSeconds && game.State == Mode.Playing; i++)
             {
                 if (next < jumps.Length && r.feet.x >= jumps[next] && r.grounded)
-                    holdUntil = r.time + (jumps[next++] == 80 ? 1.4f : .42f);
-                var state = r.feet.x < 64 ? new GamepadState(DpadRight)
+                    holdUntil = r.time + route.jumpDuration(jumps[next++]);
+                var state = r.feet.x < Mathf.Lerp(r.level.start,r.level.finish,.25f) ? new GamepadState(DpadRight)
                     : new GamepadState { leftStick = Vector2.right };
-                if (r.time < holdUntil || (r.feet.x > 200 && r.feet.x < 211))
+                if (r.time < holdUntil || route.glide(r.feet.x))
                     state = state.WithButton(South);
                 if (i % 20 == 0) state = state.WithButton(West);
                 InputSystem.QueueStateEvent(pad, state);
@@ -233,6 +256,11 @@ namespace SuperBella.Tests
                 Assert.AreEqual(0, r.losses, $"Missed landing at {r.feet}");
             }
             Assert.AreEqual(Mode.Celebrating, game.State, $"Stopped at {r.feet}");
+            Assert.Less(r.time, route.maxSeconds);
+            Assert.GreaterOrEqual(r.coins, route.minCoins);
+            Assert.AreEqual(r.level.flags.Length, r.checkpoint);
+            Assert.AreEqual(3, r.stars);
+            Assert.AreEqual(Vector2.zero, r.velocity);
             float finishTime=r.time;
             int defeats=r.defeats;
             for(int i=0;i<160 && game.State==Mode.Celebrating;i++) yield return null;
@@ -245,10 +273,12 @@ namespace SuperBella.Tests
             Assert.AreEqual(game.NewRecord,Visible("NEW RECORD!"));
             Assert.AreEqual(defeats,r.defeats);
             Assert.AreEqual(finishTime,r.time);
-            Assert.IsTrue(glided);
-            Assert.AreEqual(3, r.stars);
-            Assert.Greater(r.defeats, 0);
-            Debug.Log($"Xbox route {r.time:F2}s, {r.coins} coins, {r.stars} stars, {r.defeats} defeats");
+            if (name == "SunbellFalls")
+            {
+                Assert.IsTrue(glided);
+                Assert.Greater(r.defeats, 0);
+            }
+            Debug.Log($"{name} Xbox route {r.time:F2}s, {r.coins}/{r.totalCoins} coins, {r.stars} stars, {r.defeats} defeats, {r.losses} retries");
             yield return Press(South);
             Assert.AreEqual(Mode.Playing, game.State);
             Assert.AreEqual(0, game.Current.coins);

@@ -1,5 +1,7 @@
 # Sunbell Falls benchmark
 
+The approved gameplay and artwork are preserved in Git commit `68638b4` with Unity `6000.6.4f1`. Use this version to resolve any ambiguity if the current pilot changes. The [level standard](level-standard.md) defines which qualities carry over to new courses.
+
 Bella starts at x = 0 and finishes by landing at the cat gate at x = 252. The clock starts on Play. Pause stops the clock. Death adds recovery time and preserves collected items. Restart clears the run and keeps the personal best on the device. The goal is open regardless of the number of coins and stars collected.
 
 ## Reference runs
@@ -40,7 +42,7 @@ For a new course, leave room to the right of the gate for the camera pan. Check 
 3. Use the same movement constants for direct comparisons. A full-speed run is 9.4 units/s. A held jump peaks about 2.8 units above takeoff. Releasing near the apex covers about 7 units on flat ground. A sustained glide reaches about 12 units. Standard gaps here are 3–5 units. Leave extra room for takeoff and landing.
 4. Define each coin trail by its first point, count, horizontal step, total rise and extra height at the middle of its arc. Place stars, hearts, flags and flowers individually. Keep flags sorted and on safe ground. Use empty arrays for unused categories. For the current HUD, keep three stars and short hint text.
 5. Add patrols with a `type` of `ladybug`, `wasp` or `scarab`, two distinct horizontal limits and a foot elevation. Wasps oscillate around that elevation. Test checkpoint approaches from above as well as on foot.
-6. Add a separate check for the new layout and update the scene list in your build profile. The Mac menu command intentionally builds only Sunbell Falls. Record time, pickups, enemies and retries using the same speed route rules. For human testing, also note missed prompts, repeated deaths per flag, and whether players find the high route unprompted.
+6. Register the new scene and its Xbox route, run `make check`, then complete the [level review](level-standard.md). The Mac menu command intentionally builds only Sunbell Falls.
 
 ## Visual review
 
