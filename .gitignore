@@ -13,3 +13,5 @@
 /SuperBella/*.user*
 /SuperBella/MemoryCaptures/
 /SuperBella/Recordings/
+
+.local
