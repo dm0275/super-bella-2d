@@ -2,6 +2,8 @@
 
 ![Super Bella in Sunbell Falls](docs/title.jpg)
 
+Ratty has caged Bella’s mom and most of the world’s cats. He missed Bella. Read [the Super Bella Story Bible](docs/story-bible.md) for her origin, the cast and proposed story scenes.
+
 Run through **Sunbell Falls** to the smiling stone cat gate. Follow the paw coins to learn the jumps, take the high routes for three Sun Stars, or race your best time. Every red flag restores your hearts and sets a checkpoint. A fall or losing all three hearts takes you back to the last flag. Your pickups and defeated bugs stay cleared until you restart.
 
 ## Play
